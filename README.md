@@ -19,6 +19,10 @@ pasted in twice.
 - Cleans every sheet in the workbook.
 - Prints a short summary: rows in, rows out, empty rows removed, and
   duplicates removed, per sheet and in total.
+- Optional contact cleaning (`--clean-contacts`): email columns are
+  trimmed and lowercased, and Indian phone numbers are normalized to
+  `+91XXXXXXXXXX` form. Invalid emails/numbers are kept as they are and
+  counted in the summary — nothing is silently deleted.
 
 ## Requirements
 
@@ -44,6 +48,34 @@ Options:
 - `-o`, `--output` — where to write the cleaned file. If omitted, the tool
   writes `cleaned_<input name>` next to the input file.
 - `--no-dedupe` — keep duplicate rows instead of removing them.
+- `--clean-contacts` — also clean email and phone columns. Columns are
+  detected from headers containing words like `email`, `mail`, `phone`,
+  `mobile` or `contact`. Emails are trimmed and lowercased. Phone numbers
+  have spaces, dashes, brackets and dots removed, and Indian numbers
+  (10 digits, or starting with `0` or `91`) are written as
+  `+91XXXXXXXXXX`. Values that do not look like a valid email or phone
+  number are left unchanged and counted as invalid in the summary.
+- `--email-column NAME` / `--phone-column NAME` — name a specific header
+  as an email or phone column (repeatable), for headers the automatic
+  detection would miss. Using either flag turns on contact cleaning for
+  that column.
+
+Contact cleaning example:
+
+```bash
+python3 excel_cleaner.py customers.xlsx -o cleaned.xlsx --clean-contacts
+```
+
+```text
+Sheet 'Customers': 3 data rows in, 3 out (0 empty removed, 0 duplicates removed)
+Total: 3 data rows in, 3 out (0 empty removed, 0 duplicates removed)
+Contacts: 1 email cleaned, 1 invalid; 2 phones cleaned, 1 invalid
+Cleaned file written to: cleaned.xlsx
+```
+
+For example, `"  Aarav.Sharma@Example.COM "` becomes
+`aarav.sharma@example.com`, and `"+91 98765-43210"`, `"098765 43211"` and
+`"98765 43212"` all become `+91` followed by the 10-digit number.
 
 Example run:
 
