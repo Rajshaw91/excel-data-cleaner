@@ -97,3 +97,61 @@ class CleanWorkbookTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CleanContactsTests(unittest.TestCase):
+    def test_email_and_phone_cleaning(self):
+        rows = [
+            ["Name", "Email", "Mobile Number"],
+            ["Aarav", "  Aarav.Sharma@Example.COM ", "+91 98765-43210"],
+            ["Priya", "priya@example.com", "098765 43211"],
+            ["Rohan", "not-an-email", "98765 43212"],
+            ["Sneha", "", "(+91) 98765.43213"],
+            ["Karan", "karan@example", "12345"],
+            ["Meera", None, None],
+        ]
+        cleaned, stats = clean_rows(rows, clean_contacts=True)
+        self.assertEqual(
+            cleaned,
+            [
+                ["name", "email", "mobile_number"],
+                ["Aarav", "aarav.sharma@example.com", "+919876543210"],
+                ["Priya", "priya@example.com", "+919876543211"],
+                ["Rohan", "not-an-email", "+919876543212"],
+                ["Sneha", None, "+919876543213"],
+                ["Karan", "karan@example", "12345"],
+                ["Meera", None, None],
+            ],
+        )
+        self.assertEqual(stats["emails_cleaned"], 1)
+        self.assertEqual(stats["emails_invalid"], 2)
+        self.assertEqual(stats["phones_cleaned"], 4)
+        self.assertEqual(stats["phones_invalid"], 1)
+
+    def test_contacts_off_by_default(self):
+        rows = [
+            ["Name", "Email", "Phone"],
+            ["Aarav", "Aarav@Example.COM", "98765 43210"],
+        ]
+        cleaned, stats = clean_rows(rows)
+        self.assertEqual(cleaned[1], ["Aarav", "Aarav@Example.COM", "98765 43210"])
+        self.assertEqual(stats["emails_cleaned"], 0)
+        self.assertEqual(stats["phones_cleaned"], 0)
+
+    def test_explicit_columns(self):
+        rows = [
+            ["Name", "Reach Me", "Call On"],
+            ["Aarav", "Aarav@Example.COM", "0-98765-43210"],
+        ]
+        cleaned, stats = clean_rows(
+            rows, email_columns=["Reach Me"], phone_columns=["Call On"]
+        )
+        self.assertEqual(cleaned[1], ["Aarav", "aarav@example.com", "+919876543210"])
+        self.assertEqual(stats["emails_invalid"], 0)
+        self.assertEqual(stats["phones_invalid"], 0)
+
+    def test_numeric_phone_cell(self):
+        rows = [["Name", "Phone"], ["Aarav", 9876543210]]
+        cleaned, stats = clean_rows(rows, clean_contacts=True)
+        self.assertEqual(cleaned[1][1], "+919876543210")
+        self.assertEqual(stats["phones_cleaned"], 1)
